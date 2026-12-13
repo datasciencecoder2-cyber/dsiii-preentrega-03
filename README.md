@@ -10,25 +10,30 @@ Regresión Logística multiclase con regularización L2 por defecto, C=1, solver
 ## Diseño experimental y prevención de fuga
 Seis configuraciones, cinco folds estratificados con semilla 42. Cada Pipeline ajusta TF-IDF y clasificador únicamente en el fold de entrenamiento; la validación solo transforma y predice. El preprocesamiento lingüístico es fijo, no ajusta vocabulario ni aprende estadísticas del corpus. La elección maximiza F1 macro medio (desempate por menor desviación, menor límite de vocabulario y rango). Luego se ajusta el pipeline sobre todo train y se abre el test oficial para evaluación, sin reajustar tras conocer resultados. El test no participa en la selección. Se verifica SHA-256 de los insumos y ausencia de solapamiento textual exacto. Se reportan Accuracy, Precision, Recall, F1, support y matriz de confusión. M1 usó otra muestra: sus resultados no son directamente comparables.
 
-## Ejecución reproducible
-Descargar los archivos oficiales sin alterarlos y guardarlos juntos fuera del repositorio (por ejemplo, `ag_news`):
-- [Train](https://drive.google.com/file/d/1TSlFi4d7Nu4K-FW1QFaR3MEe2cahfxxj/view)
-- [Test](https://drive.google.com/file/d/18hrrgrXT6469bdOwSRhSqQvtKdcVPpYq/view)
+## Ejecución reproducible (repositorio independiente)
 
-Python 3.14.7 fue el entorno de M2. Desde `checkpoint_03`:
+Desde la raíz de este repositorio, con Python 3.14.7 (entorno utilizado en el experimento):
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m spacy download en_core_web_sm
+.\.venv\Scripts\python.exe -m pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe train.py --data-dir 'C:\ruta\ag_news'
+.\.venv\Scripts\python.exe download_data.py
+.\.venv\Scripts\python.exe train.py --data-dir ag_news --out reports_repro
 ```
 
-El modelo lingüístico esperado es en_core_web_sm 3.8.0. Se puede reutilizar el entorno validado de M2. En Linux/macOS reemplazar la ruta de Python por `.venv/bin/python`. El procesamiento y los experimentos se ejecutan en CPU. Los tests sintéticos no estiman rendimiento sobre AG News.
+En Linux/macOS reemplazar `.venv\Scripts\python.exe` por `.venv/bin/python`. La descarga usa las fuentes oficiales de la cátedra y verifica el tamaño y SHA-256 antes de guardar cada archivo. No requiere instalar librerías adicionales. Si Google Drive exige autenticación o bloquea la descarga automática, descargar desde los enlaces oficiales con una cuenta autorizada y guardar los archivos, sin modificar su contenido, en `ag_news/`:
+
+- [ag_news_train.csv](https://drive.google.com/file/d/1TSlFi4d7Nu4K-FW1QFaR3MEe2cahfxxj/view)
+- [ag_news_test.csv](https://drive.google.com/file/d/18hrrgrXT6469bdOwSRhSqQvtKdcVPpYq/view)
+
+Después ejecutar `python download_data.py --check-only` y el comando de entrenamiento anterior con el Python del entorno virtual. También se admite una carpeta externa mediante `--data-dir` en ambos scripts. No se redistribuyen los CSV: los permisos de descarga dependen de la fuente original. El entrenamiento vuelve a verificar los hashes y no utiliza el test para seleccionar el modelo. `reports_repro/` conserva la nueva ejecución separada de las evidencias publicadas en `reports/`.
+
+El modelo lingüístico requerido es en_core_web_sm 3.8.0. Los tests sintéticos no estiman rendimiento sobre AG News. El procesamiento y los experimentos se ejecutan en CPU; pequeñas diferencias numéricas entre plataformas pueden ocurrir.
 
 ## Resultados y análisis de categorías
-El script genera automáticamente [RESULTADOS.md](reports/RESULTADOS.md) con las seis configuraciones, métricas por clase, matriz, categorías difíciles y principales confusiones. Los CSV y JSON en `reports/` conservan evidencia y versiones. No se modifica la entrega M1 ni se publican pesos o predicciones individuales. Los resultados reales se incorporarán tras la ejecución validada.
+El script genera automáticamente [RESULTADOS.md](reports/RESULTADOS.md) con las seis configuraciones, métricas por clase, matriz, categorías difíciles y principales confusiones. Los CSV y JSON en `reports/` conservan evidencia y versiones. Este repositorio es independiente de M1. No se publican pesos ni predicciones individuales. Los resultados reales validados se incluyen en reports/.
 
 ## Referencias
 Zhang, Zhao & LeCun (2015), Character-level Convolutional Networks for Text Classification, arXiv:1509.01626. Material oficial AG News de Coderhouse. Documentación de scikit-learn: Pipeline, TfidfVectorizer, StratifiedKFold, LogisticRegression y classification_report. spaCy: en_core_web_sm.
